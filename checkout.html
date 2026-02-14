@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - ShopHub</title>
+
+    <!-- Favicon -->
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="./css/styles.css">
+
+    <!-- EmailJS -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <script type="text/javascript">
+        (function () {
+            // Initialize EmailJS
+            // REPLACE WITH YOUR ACTUAL PUBLIC KEY FROM CACHE/GUIDE
+            emailjs.init('YOUR_PUBLIC_KEY');
+        })();
+    </script>
+</head>
+
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo" onclick="window.location.href='index.html'">
+                🛒 ShopHub
+            </div>
+
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li>
+                    <a href="wishlist.html" class="wishlist-link">
+                        Wishlist
+                        <span id="wishlist-badge" class="cart-badge" style="display: none;">0</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="cart.html" class="cart-link">
+                        Cart
+                        <span id="cart-badge" class="cart-badge" style="display: none;">0</span>
+                    </a>
+                </li>
+                <li><a href="checkout.html">Checkout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero" style="padding: 2rem;">
+        <div class="hero-content">
+            <h1 style="font-size: 2.5rem;">💳 Checkout</h1>
+            <p>Complete your order and get your products delivered</p>
+        </div>
+    </section>
+
+    <!-- Main Checkout Content -->
+    <main class="container">
+        <div id="checkout-content">
+            <!-- Content will be dynamically populated -->
+        </div>
+    </main>
+
+    <!-- Success Modal -->
+    <div id="success-modal" class="modal">
+        <div class="modal-content">
+            <h2>🎉 Order Placed Successfully!</h2>
+            <p id="order-message">Thank you for your order. We'll send you a confirmation email shortly.</p>
+            <div>
+                <button class="modal-btn" onclick="window.location.href='index.html'">
+                    Continue Shopping
+                </button>
+                <button class="modal-btn" onclick="viewOrderDetails()">
+                    View Order
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout Page JavaScript -->
+    <script type="module">
+        // ===================================
+        // MODULE V: Form Handling & Validation
+        // MODULE V: preventDefault, validation
+        // ===================================
+
+        import { Cart } from './js/cart.js';
+        import { formatCurrency, validateEmail, validatePhone } from './js/utils.js';
+
+        const cart = new Cart();
+        let orderData = {};
+
+        /**
+         * Display checkout page
+         */
+        function displayCheckout() {
+            const checkoutContent = document.getElementById('checkout-content');
+            const items = cart.getItems();
+
+            // Update cart badge
+            cart.updateCartBadge();
+
+            // Redirect to cart if empty
+            if (items.length === 0) {
+                checkoutContent.innerHTML = `
+                    <div class="empty-cart">
+                        <h2>Your cart is empty</h2>
+                        <p>Please add items to your cart before checkout.</p>
+                        <button class="shop-now-btn" onclick="window.location.href='index.html'">
+                            Start Shopping
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            // Display checkout form and summary
+            checkoutContent.innerHTML = `
+                <div class="checkout-container">
+                    <!-- Checkout Form -->
+                    <div class="checkout-form">
+                        <h2>Shipping Information</h2>
+                        <form id="checkout-form">
+                            <!-- Full Name -->
+                            <div class="form-group">
+                                <label for="fullname">Full Name *</label>
+                                <input 
+                                    type="text" 
+                                    id="fullname" 
+                                    name="fullname" 
+                                    required
+                                    placeholder="Enter your full name"
+                                >
+                                <span class="error-message" id="fullname-error"></span>
+                            </div>
+
+                            <!-- Email -->
+                            <div class="form-group">
+                                <label for="email">Email Address *</label>
+                                <input 
+                                    type="email" 
+                                    id="email" 
+                                    name="email" 
+                                    required
+                                    placeholder="your.email@example.com"
+                                >
+                                <span class="error-message" id="email-error"></span>
+                            </div>
+
+                            <!-- Phone -->
+                            <div class="form-group">
+                                <label for="phone">Phone Number *</label>
+                                <input 
+                                    type="tel" 
+                                    id="phone" 
+                                    name="phone" 
+                                    required
+                                    placeholder="10-digit mobile number"
+                                    maxlength="10"
+                                >
+                                <span class="error-message" id="phone-error"></span>
+                            </div>
+
+                            <!-- Address -->
+                            <div class="form-group">
+                                <label for="address">Street Address *</label>
+                                <textarea 
+                                    id="address" 
+                                    name="address" 
+                                    required
+                                    placeholder="Enter your complete address"
+                                ></textarea>
+                                <span class="error-message" id="address-error"></span>
+                            </div>
+
+                            <!-- City -->
+                            <div class="form-group">
+                                <label for="city">City *</label>
+                                <input 
+                                    type="text" 
+                                    id="city" 
+                                    name="city" 
+                                    required
+                                    placeholder="City"
+                                >
+                                <span class="error-message" id="city-error"></span>
+                            </div>
+
+                            <!-- State -->
+                            <div class="form-group">
+                                <label for="state">State *</label>
+                                <input 
+                                    type="text" 
+                                    id="state" 
+                                    name="state" 
+                                    required
+                                    placeholder="State"
+                                >
+                                <span class="error-message" id="state-error"></span>
+                            </div>
+
+                            <!-- Zip Code -->
+                            <div class="form-group">
+                                <label for="zip">Pin Code *</label>
+                                <input 
+                                    type="text" 
+                                    id="zip" 
+                                    name="zip" 
+                                    required
+                                    placeholder="6-digit PIN code"
+                                    maxlength="6"
+                                >
+                                <span class="error-message" id="zip-error"></span>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Order Summary -->
+                    <div class="order-summary">
+                        <h2>Order Summary</h2>
+                        <div>
+                            ${items.map(item => `
+                                <div class="order-item">
+                                    <div>
+                                        <div class="item-name">${item.name}</div>
+                                        <div class="item-quantity">Qty: ${item.quantity}</div>
+                                    </div>
+                                    <div style="text-align: right;">
+                                        <div style="font-weight: 600;">${formatCurrency(item.price * item.quantity)}</div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        
+                        <div class="summary-row" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e2e8f0;">
+                            <span>Subtotal:</span>
+                            <span>${formatCurrency(cart.getSubtotal())}</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Tax (18% GST):</span>
+                            <span>${formatCurrency(cart.getTax())}</span>
+                        </div>
+                        <div class="summary-row total">
+                            <span>Total:</span>
+                            <span>${formatCurrency(cart.getGrandTotal())}</span>
+                        </div>
+                        
+                        <button class="place-order-btn" id="place-order-btn">
+                            Place Order (${formatCurrency(cart.getGrandTotal())})
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            // Setup form validation and submission
+            setupFormHandling();
+        }
+
+        /**
+         * MODULE V: Setup form handling with validation
+         * Demonstrates: preventDefault, validation, error handling
+         */
+        function setupFormHandling() {
+            const form = document.getElementById('checkout-form');
+            const placeOrderBtn = document.getElementById('place-order-btn');
+
+            // MODULE V: Form submission handler
+            placeOrderBtn.addEventListener('click', (e) => {
+                // MODULE V: preventDefault to handle submission manually
+                e.preventDefault();
+
+                // Validate form
+                if (validateForm()) {
+                    // Collect form data
+                    collectFormData();
+
+                    // Process order
+                    processOrder();
+                }
+            });
+
+            // Real-time validation on blur
+            const inputs = form.querySelectorAll('input, textarea');
+            inputs.forEach(input => {
+                input.addEventListener('blur', () => {
+                    validateField(input);
+                });
+            });
+        }
+
+        /**
+         * MODULE V: Validate individual field
+         */
+        function validateField(field) {
+            const value = field.value.trim();
+            const fieldName = field.name;
+            const errorElement = document.getElementById(`${fieldName}-error`);
+
+            let errorMessage = '';
+
+            // MODULE I: switch statement for different field validations
+            switch (fieldName) {
+                case 'fullname':
+                    if (value.length < 3) {
+                        errorMessage = 'Name must be at least 3 characters';
+                    }
+                    break;
+
+                case 'email':
+                    if (!validateEmail(value)) {
+                        errorMessage = 'Please enter a valid email address';
+                    }
+                    break;
+
+                case 'phone':
+                    if (!validatePhone(value)) {
+                        errorMessage = 'Please enter a valid 10-digit phone number';
+                    }
+                    break;
+
+                case 'address':
+                    if (value.length < 10) {
+                        errorMessage = 'Please enter a complete address';
+                    }
+                    break;
+
+                case 'city':
+                case 'state':
+                    if (value.length < 2) {
+                        errorMessage = 'Please enter a valid ' + fieldName;
+                    }
+                    break;
+
+                case 'zip':
+                    if (!/^[0-9]{6}$/.test(value)) {
+                        errorMessage = 'Please enter a valid 6-digit PIN code';
+                    }
+                    break;
+            }
+
+            // Display error
+            if (errorMessage) {
+                field.classList.add('error');
+                errorElement.textContent = errorMessage;
+                errorElement.classList.add('show');
+                return false;
+            } else {
+                field.classList.remove('error');
+                errorElement.classList.remove('show');
+                return true;
+            }
+        }
+
+        /**
+         * MODULE V: Validate entire form
+         * Returns true if all fields are valid
+         */
+        function validateForm() {
+            const form = document.getElementById('checkout-form');
+            const inputs = form.querySelectorAll('input, textarea');
+            let isValid = true;
+
+            // MODULE II: forEach to validate all fields
+            inputs.forEach(input => {
+                if (!validateField(input)) {
+                    isValid = false;
+                }
+            });
+
+            if (!isValid) {
+                alert('Please fix all errors before placing order');
+            }
+
+            return isValid;
+        }
+
+        /**
+         * MODULE III: Collect form data into object
+         * Demonstrates: Object creation
+         */
+        function collectFormData() {
+            orderData = {
+                fullname: document.getElementById('fullname').value.trim(),
+                email: document.getElementById('email').value.trim(),
+                phone: document.getElementById('phone').value.trim(),
+                address: document.getElementById('address').value.trim(),
+                city: document.getElementById('city').value.trim(),
+                state: document.getElementById('state').value.trim(),
+                zip: document.getElementById('zip').value.trim(),
+                items: cart.getItems(),
+                subtotal: cart.getSubtotal(),
+                tax: cart.getTax(),
+                total: cart.getGrandTotal(),
+                orderDate: new Date().toISOString()
+            };
+        }
+
+        /**
+         * MODULE VII: Process order (async simulation)
+         */
+        function processOrder() {
+            // Disable button
+            const btn = document.getElementById('place-order-btn');
+            btn.disabled = true;
+            btn.textContent = 'Processing...';
+
+            // MODULE VII: Simulate async order processing
+            setTimeout(async () => {
+                // Save order to localStorage
+                saveOrder();
+
+                // Send email notification
+                await sendOrderConfirmationEmail(orderData);
+
+                // Clear cart
+                cart.clear();
+
+                // Show success modal
+                showSuccessModal();
+
+                console.log('Order placed:', orderData);
+            }, 1500);
+        }
+
+        /**
+         * Send order confirmation email using EmailJS
+         */
+        async function sendOrderConfirmationEmail(orderData) {
+            try {
+                // Format items for email
+                const itemsList = orderData.items.map(item =>
+                    `${item.name} x ${item.quantity} = ${formatCurrency(item.price * item.quantity)}`
+                ).join('\n');
+
+                const templateParams = {
+                    customer_name: orderData.fullname,
+                    customer_email: orderData.email,
+                    order_id: `ORD-${Date.now()}`,
+                    order_total: formatCurrency(orderData.total),
+                    order_items: itemsList,
+                    order_date: new Date().toLocaleDateString(),
+                    shipping_address: `${orderData.address}, ${orderData.city}, ${orderData.state} - ${orderData.zip}`
+                };
+
+                // REPLACE WITH YOUR SERVICE ID AND TEMPLATE ID
+                // See email_setup_guide.md for instructions
+                await emailjs.send(
+                    'service_id',  // Replace with your Service ID
+                    'template_id', // Replace with your Template ID
+                    templateParams
+                );
+
+                console.log('Email sent successfully!');
+            } catch (error) {
+                console.error('Failed to send email:', error);
+                // We don't stop the order process if email fails, just log it
+            }
+        }
+
+        /**
+         * Save order to localStorage
+         */
+        function saveOrder() {
+            const orders = JSON.parse(localStorage.getItem('orders') || '[]');
+            orders.push(orderData);
+            localStorage.setItem('orders', JSON.stringify(orders));
+        }
+
+        /**
+         * Show success modal
+         */
+        function showSuccessModal() {
+            const modal = document.getElementById('success-modal');
+            const message = document.getElementById('order-message');
+
+            message.textContent = `Thank you, ${orderData.fullname}! Your order of ${formatCurrency(orderData.total)} has been placed successfully. Order confirmation sent to ${orderData.email}.`;
+
+            modal.classList.add('show');
+        }
+
+        /**
+         * View order details (for demo)
+         */
+        window.viewOrderDetails = function () {
+            alert(`Order Details:\n\nName: ${orderData.fullname}\nEmail: ${orderData.email}\nTotal: ${formatCurrency(orderData.total)}\n\nThank you for shopping with ShopHub!`);
+            window.location.href = 'index.html';
+        };
+
+        // Initialize checkout page
+        displayCheckout();
+    </script>
+</body>
+
+</html>

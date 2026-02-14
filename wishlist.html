@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wishlist - ShopHub</title>
+
+    <!-- Favicon -->
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❤️</text></svg>">
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="./css/styles.css">
+</head>
+
+<body>
+    <!-- NAVIGATION BAR -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo" onclick="window.location.href='index.html'">
+                🛒 ShopHub
+            </div>
+
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li>
+                    <a href="wishlist.html" class="wishlist-link">
+                        Wishlist
+                        <span id="wishlist-badge" class="cart-badge" style="display: none;">0</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="cart.html" class="cart-link">
+                        Cart
+                        <span id="cart-badge" class="cart-badge" style="display: none;">0</span>
+                    </a>
+                </li>
+                <li><a href="checkout.html">Checkout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="container">
+        <h1
+            style="text-align: center; margin: 2rem 0; background: var(--primary-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 2.5rem;">
+            My Wishlist ❤️
+        </h1>
+
+        <!-- Wishlist Container -->
+        <div id="wishlist-container" class="cart-container">
+            <!-- Wishlist items will be dynamically loaded here -->
+            <div class="cart-items" id="wishlist-items">
+                <div style="text-align: center; padding: 2rem;">
+                    <p style="font-size: 1.25rem; color: #718096;">Loading your wishlist...</p>
+                </div>
+            </div>
+
+            <!-- Wishlist Summary -->
+            <div class="cart-summary">
+                <h2>Wishlist Summary</h2>
+                <div class="summary-row">
+                    <span>Total Items:</span>
+                    <span id="wishlist-count">0</span>
+                </div>
+                <button class="checkout-btn" id="clear-wishlist-btn" style="background: var(--secondary-gradient);">
+                    Clear Wishlist
+                </button>
+                <button class="checkout-btn" onclick="window.location.href='index.html'" style="margin-top: 1rem;">
+                    Continue Shopping
+                </button>
+            </div>
+        </div>
+
+        <!-- Empty Wishlist State -->
+        <div id="empty-wishlist" class="empty-cart" style="display: none;">
+            <h2>Your Wishlist is Empty</h2>
+            <p>Start adding products you love!</p>
+            <button class="shop-now-btn" onclick="window.location.href='index.html'">
+                Browse Products
+            </button>
+        </div>
+    </main>
+
+    <!-- JavaScript -->
+    <script type="module">
+        import { Wishlist } from './js/wishlist.js';
+        import { Cart } from './js/cart.js';
+        import { formatCurrency } from './js/utils.js';
+        import { getStarRatingHTML } from './js/reviews.js';
+
+        const wishlist = new Wishlist();
+        const cart = new Cart();
+
+        // Update badges
+        cart.updateCartBadge();
+        wishlist.updateWishlistBadge();
+
+        // Display wishlist items
+        function displayWishlist() {
+            const items = wishlist.getItems();
+            const container = document.getElementById('wishlist-items');
+            const emptyState = document.getElementById('empty-wishlist');
+            const wishlistContainer = document.getElementById('wishlist-container');
+            const countSpan = document.getElementById('wishlist-count');
+
+            if (items.length === 0) {
+                wishlistContainer.style.display = 'none';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            wishlistContainer.style.display = 'grid';
+            emptyState.style.display = 'none';
+            countSpan.textContent = items.length;
+
+            container.innerHTML = items.map(item => `
+                <div class="cart-item">
+                    <img src="${item.image}" alt="${item.name}" class="cart-item-image">
+                    <div class="cart-item-details">
+                        <h3 class="cart-item-name">${item.name}</h3>
+                        <p style="color: var(--text-light); font-size: 0.875rem; margin: 0.5rem 0;">${item.description}</p>
+                        ${item.rating ? getStarRatingHTML(item.rating, item.reviewCount) : ''}
+                        <p class="cart-item-price">${formatCurrency(item.price)}</p>
+                        <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                            <button class="add-to-cart-btn" style="padding: 0.5rem 1rem;" onclick="moveToCart(${item.id})">
+                                Move to Cart
+                            </button>
+                            <button class="remove-btn" onclick="removeFromWishlist(${item.id})">
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Move to cart
+        window.moveToCart = function (productId) {
+            const success = wishlist.moveToCart(productId, cart);
+            if (success) {
+                showNotification('Product moved to cart!');
+                displayWishlist();
+            }
+        };
+
+        // Remove from wishlist
+        window.removeFromWishlist = function (productId) {
+            wishlist.removeItem(productId);
+            showNotification('Removed from wishlist');
+            displayWishlist();
+        };
+
+        // Clear wishlist
+        document.getElementById('clear-wishlist-btn').addEventListener('click', () => {
+            if (confirm('Are you sure you want to clear your wishlist?')) {
+                wishlist.clear();
+                displayWishlist();
+                showNotification('Wishlist cleared');
+            }
+        });
+
+        // Show notification
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 1rem 2rem;
+                border-radius: 50px;
+                box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+                z-index: 10000;
+                animation: slideIn 0.3s ease;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => document.body.removeChild(notification), 300);
+            }, 2000);
+        }
+
+        // Initialize
+        displayWishlist();
+    </script>
+</body>
+
+</html>

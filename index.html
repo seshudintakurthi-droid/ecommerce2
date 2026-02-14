@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopHub - Shop Smart, Live Better</title>
+
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+
+    <link rel="stylesheet" href="./css/styles.css">
+
+    <!-- EmailJS -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+    <style>
+        /* Premium Search Bar in Navbar */
+        .search-container {
+            flex: 1;
+            max-width: 600px;
+            margin: 0 2rem;
+            position: relative;
+        }
+
+        .top-search-bar {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            padding-left: 3rem;
+            font-size: 1rem;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50px;
+            background: rgba(247, 250, 252, 0.8);
+            backdrop-filter: blur(10px);
+            outline: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .top-search-bar:focus {
+            background: white;
+            border-color: #667eea;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.15);
+            transform: translateY(-1px);
+        }
+
+        .search-container::before {
+            content: '🔍';
+            position: absolute;
+            left: 1.2rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.1rem;
+            opacity: 0.5;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Mega Hero Section */
+        .mega-hero {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            padding: 8rem 2rem;
+            position: relative;
+            overflow: hidden;
+            min-height: 600px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mega-hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 800px;
+            height: 800px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
+            animation: pulse 8s ease-in-out infinite;
+        }
+
+        .mega-hero::after {
+            content: '';
+            position: absolute;
+            bottom: -30%;
+            left: -10%;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+            animation: pulse 10s ease-in-out infinite reverse;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 0.5;
+            }
+
+            50% {
+                transform: scale(1.1);
+                opacity: 0.8;
+            }
+        }
+
+        .hero-content-mega {
+            position: relative;
+            z-index: 10;
+            max-width: 1000px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .hero-title-mega {
+            font-size: 5rem;
+            font-weight: 900;
+            color: white;
+            margin-bottom: 1.5rem;
+            text-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+            letter-spacing: -2px;
+            line-height: 1.1;
+            animation: slideDown 1s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .hero-subtitle-mega {
+            font-size: 1.5rem;
+            color: rgba(255, 255, 255, 0.95);
+            margin-bottom: 3rem;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            animation: slideUp 1s cubic-bezier(0.25, 1, 0.5, 1) 0.2s backwards;
+        }
+
+        .hero-stats {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 3rem;
+            flex-wrap: wrap;
+            animation: fadeIn 1s ease 0.5s backwards;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 1.5rem 2.5rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-box:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: white;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.9);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 600;
+        }
+
+        /* Responsive navbar */
+        .nav-container {
+            display: flex;
+            align-items: center;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- PREMIUM NAVIGATION -->
+    <nav class="navbar">
+        <div class="nav-container" style="max-width: 1400px;">
+            <div class="logo" onclick="window.location.href='index.html'">
+                🛒 ShopHub
+            </div>
+
+            <!-- SEARCH BAR IN NAVBAR -->
+            <div class="search-container">
+                <input type="text" id="search-input" class="top-search-bar"
+                    placeholder="🔍 Search for products, categories, brands...">
+            </div>
+
+            <ul class="nav-links">
+                <li><a href="index.html">🏠 Home</a></li>
+                <li><a href="wishlist.html" class="wishlist-link">
+                        ❤️ Wishlist
+                        <span id="wishlist-badge" class="cart-badge" style="display: none;">0</span>
+                    </a></li>
+                <li><a href="cart.html" class="cart-link">
+                        🛒 Cart
+                        <span id="cart-badge" class="cart-badge" style="display: none;">0</span>
+                    </a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- MEGA HERO SECTION -->
+    <section class="mega-hero">
+        <div class="hero-content-mega">
+            <h1 class="hero-title-mega">Shop Smart, Live Better</h1>
+            <p class="hero-subtitle-mega">Discover 50+ Premium Products with Unbeatable Deals & Lightning-Fast Delivery
+            </p>
+
+            <div class="hero-stats">
+                <div class="stat-box">
+                    <span class="stat-number">53+</span>
+                    <span class="stat-label">Products</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-number">4.8★</span>
+                    <span class="stat-label">Avg Rating</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-number">24/7</span>
+                    <span class="stat-label">Support</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+
+
+
+    <!-- BESTSELLERS SECTION -->
+    <section style="padding: 4rem 0; background: white;">
+        <div class="container">
+            <h2 class="section-title" style="text-align: center; font-size: 3rem;">⭐ Bestselling Products</h2>
+            <div id="bestsellers-grid" class="products-grid"></div>
+        </div>
+    </section>
+
+    <!-- ALL PRODUCTS -->
+    <section style="padding: 4rem 0; background: #f7fafc;">
+        <div class="container">
+            <!-- Category Filters -->
+            <div class="filters-section">
+                <div id="category-filters" class="category-filters"></div>
+            </div>
+
+            <h2 class="section-title" style="text-align: center;">All Products</h2>
+            <div id="products-grid" class="products-grid"></div>
+        </div>
+    </section>
+
+    <!-- FOOTER with Trust Badges -->
+    <footer
+        style="background: linear-gradient(135deg, #1f1c2c 0%, #928dab 100%); color: white; padding: 3rem; text-align: center;">
+        <div style="display: flex; justify-content: center; gap: 3rem; margin-bottom: 2rem;">
+            <div>
+                <div style="font-size: 2rem;">🚚</div>
+                <div>Free Shipping</div>
+            </div>
+            <div>
+                <div style="font-size: 2rem;">💯</div>
+                <div>100% Authentic</div>
+            </div>
+            <div>
+                <div style="font-size: 2rem;">🔒</div>
+                <div>Secure Payment</div>
+            </div>
+            <div>
+                <div style="font-size: 2rem;">↩️</div>
+                <div>Easy Returns</div>
+            </div>
+        </div>
+        <p>&copy; 2026 ShopHub. All rights reserved. | Built with ❤️</p>
+    </footer>
+
+    <script type="module" src="./js/app.js"></script>
+</body>
+
+</html>
